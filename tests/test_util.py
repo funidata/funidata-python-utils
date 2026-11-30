@@ -43,3 +43,86 @@ def test_update_inner_dictionary_key_applies_callable_to_each_list_item():
     )
 
     assert entity == {"root": {"drafts": [{"name": "scrambled"}, None, {"name": "scrambled"}]}}
+
+
+@pytest.mark.unit
+def test_update_inner_dictionary_key_add_missing_adds_missing():
+    from funidata_utils.utils import update_inner_dictionary_key
+
+    entity = {
+        "root": {
+            "first": {
+                "leaf1": "value1",
+            }
+        }
+    }
+
+    update_inner_dictionary_key(
+        entity,
+        dot_separated_key="root.first.test",
+        new_value="Value",
+        missing_key_handler="add_missing",
+    )
+
+    assert entity == {
+        "root": {
+            "first": {
+                "leaf1": "value1",
+                "test": "Value"
+            }
+        }
+    }
+
+
+@pytest.mark.unit
+def test_update_inner_dictionary_key_add_missing_adds_missing_2():
+    from funidata_utils.utils import update_inner_dictionary_key
+
+    entity = {
+        "root": {
+            "first": {
+                "leaf1": "value1",
+            }
+        }
+    }
+
+    update_inner_dictionary_key(
+        entity,
+        dot_separated_key="root.test",
+        new_value="Value",
+        missing_key_handler="add_missing",
+    )
+
+    assert entity == {
+        "root": {
+            "first": {
+                "leaf1": "value1",
+            },
+            "test": "Value"
+        }
+    }
+
+
+@pytest.mark.unit
+def test_update_inner_dictionary_key_add_missing_adds_missing_3():
+    from funidata_utils.utils import update_inner_dictionary_key
+
+    entity = {
+        "root": {
+            "other": "value"
+        }
+    }
+
+    update_inner_dictionary_key(
+        entity,
+        dot_separated_key="root.leaf",
+        new_value="New Value",
+        missing_key_handler="add_missing",
+    )
+
+    assert entity == {
+        "root": {
+            "other": "value",
+            "leaf": "New Value"
+        }
+    }
