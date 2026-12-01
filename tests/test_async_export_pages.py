@@ -99,19 +99,6 @@ async def test_export_from_sisu_continues_past_empty_page_with_has_more(monkeypa
 
 @pytest.mark.unit
 @pytest.mark.asyncio
-async def test_falls_back_to_page_size_when_has_more_is_missing(monkeypatch):
-    sisu = PagedSisu(total=6, has_more_field=False)
-    sisu.install(monkeypatch)
-
-    pages = [p async for p in export_pages_from_sisu(ExportSettings(), Attainments, export_limit=3)]
-
-    assert [len(p.entities) for p in pages] == [3, 3, 0]
-    assert [p.has_more for p in pages] == [True, True, False]
-    assert pages[-1].greatest_ordinal == 6
-
-
-@pytest.mark.unit
-@pytest.mark.asyncio
 async def test_since_ordinal_and_default_limit(monkeypatch):
     sisu = PagedSisu(total=5)
     sisu.install(monkeypatch)
@@ -159,6 +146,23 @@ async def test_non_200_raises(monkeypatch):
     )
 
     with pytest.raises(Exception, match="503"):
+        await anext(export_pages_from_sisu(ExportSettings(), Attainments))
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+async def test_missing_has_more_raises(monkeypatch):
+    monkeypatch.setattr(
+        async_httpx_requests,
+        "_get_async_httpx_client",
+        lambda *args, **kwargs: httpx.AsyncClient(
+            transport=httpx.MockTransport(
+                lambda request: httpx.Response(200, json={"entities": [_attainment(1)], "greatestOrdinal": 1})
+            )
+        ),
+    )
+
+    with pytest.raises(Exception, match="Expected hasMore property"):
         await anext(export_pages_from_sisu(ExportSettings(), Attainments))
 
 

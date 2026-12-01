@@ -43,12 +43,10 @@ def _attainment(ordinal: int) -> dict:
 class PagedSisu:
     """
     Serves `total` entities with ordinals 1..total. A page is full unless it is the last one.
-    `has_more_on_last_full_page` controls the hasMore=false-on-a-full-page case.
     """
 
-    def __init__(self, total: int, has_more_field: bool = True):
+    def __init__(self, total: int):
         self.total = total
-        self.has_more_field = has_more_field
         self.requests: list[dict] = []
 
     def handler(self, request: httpx.Request) -> httpx.Response:
@@ -59,9 +57,8 @@ class PagedSisu:
         body = {
             "entities": [_attainment(o) for o in ordinals],
             "greatestOrdinal": ordinals[-1] if ordinals else since,
+            "hasMore": bool(ordinals) and ordinals[-1] < self.total,
         }
-        if self.has_more_field:
-            body["hasMore"] = bool(ordinals) and ordinals[-1] < self.total
         return httpx.Response(200, json=body)
 
     def install(self, monkeypatch):
@@ -216,19 +213,6 @@ def test_empty_page_with_has_more_and_stuck_ordinal_raises(monkeypatch, report_o
         list(export_pages_from_sisu(ExportSettings(), Attainments, since_ordinal=4))
 
     assert [r["since"] for r in sisu.requests] == [4]
-
-
-@pytest.mark.unit
-def test_falls_back_to_page_size_when_has_more_is_missing(monkeypatch):
-    sisu = PagedSisu(total=6, has_more_field=False)
-    sisu.install(monkeypatch)
-
-    pages = list(export_pages_from_sisu(ExportSettings(), Attainments, export_limit=3))
-
-    # Two full pages, then one empty page tells the export to stop.
-    assert [len(p.entities) for p in pages] == [3, 3, 0]
-    assert [p.has_more for p in pages] == [True, True, False]
-    assert pages[-1].greatest_ordinal == 6
 
 
 @pytest.mark.unit

@@ -83,13 +83,15 @@ async def export_pages_from_endpoint(
                 )
                 reported_keys |= new_keys
 
-        # Trust SISU's `hasMore` when it is reported, even on an empty page (server-side filtering
-        # can empty a window that still has data after it). Without `hasMore`, fall back to the
-        # page size, which means an empty page ends the export.
+        # Trust SISU's `hasMore` even on an empty page (server-side filtering can empty a window
+        # that still has data after it). A response without `hasMore` means something is wrong
+        # with the API, so fail instead of guessing from the page size.
         if "hasMore" in response_json:
             has_more = bool(response_json["hasMore"])
         else:
-            has_more = len(entities) >= export_limit
+            raise Exception(
+                f"Expected hasMore property in {endpoint} result"
+            )
         next_ordinal = response_json.get("greatestOrdinal")
         if has_more and (next_ordinal is None or next_ordinal <= greatest_ordinal):
             # Continuing would re-request the same page forever, so fail instead of looping.
