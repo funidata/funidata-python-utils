@@ -52,7 +52,8 @@ def mock_http_handler(request: httpx.Request):
                         {"id": "12345", "fish": 1, "diu": 2, "documentState": "ACTIVE", "firstNames": "John", "lastName": "Deere"},
                         {"id": "12346", "documentState": "DRAFT", "firstNames": "John", "lastName": "Deere"},
                         {"id": "12347", "kuha": 1, "fish": 2, "documentState": "DELETED", "firstNames": "John", "lastName": "Deere"},
-                    ]
+                    ],
+                    hasMore=False,
                 )
             )
 
